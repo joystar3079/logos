@@ -6,12 +6,12 @@ def build = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
 
 android {
     namespace = 'app.malssum.first'
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = 'app.malssum.first'
         minSdk = 26                     // 안드로이드 8.0부터
-        targetSdk = 34
+        targetSdk = 36                  // 구글 Play가 요구하는 안드로이드 16
         versionCode = build
         versionName = "1.0.${build}"
     }

@@ -19,6 +19,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.WebView;
+import android.window.OnBackInvokedDispatcher;
 
 /**
  * 휴대폰 잠금 화면보다 먼저 보이는 말씀 화면.
@@ -112,6 +113,7 @@ public class LockActivity extends Activity {
         web = Web.open(this, "#read", this::broken);
         setContentView(web);
         fullScreen();
+        if (Build.VERSION.SDK_INT >= 33) watchBack();
         if (awake()) begin();
     }
 
@@ -265,6 +267,15 @@ public class LockActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        back();
+    }
+
+    /** 안드로이드 16부터는 뒤로 가기를 여기로 알려 준다. */
+    private void watchBack() {
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
+    }
+
+    private void back() {
         if (!reading) openKeyguard();
     }
 

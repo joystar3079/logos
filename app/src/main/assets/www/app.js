@@ -188,7 +188,7 @@ var APP = (function () {
     LIGHT.draw($('miniScene'), VERSES[S.cur], { scene: S.scene, tone: S.tone, size: S.size, H: 844, clock: n.clock, date: n.date, still: still || !play });
     play = false;
   }
-  $('foot').textContent = '개역한글판 4복음서에서 예수님이 하신 말씀 ' + N.toLocaleString('ko-KR') + '절';
+  $('cuts').textContent = '4복음서에서 예수님이 직접 하신 말씀 ' + N.toLocaleString('ko-KR') + '절을 실었습니다. 이 가운데 ' + CUT + '절은 말씀 앞뒤의 글을 빼고 보여 줍니다.';
 
   /* 휴대폰에서 처음 한 번 켜 주어야 하는 것 */
   function setup() {
@@ -197,7 +197,7 @@ var APP = (function () {
     try { st = JSON.parse(phone.status()); } catch (e) {}
     if (!st.overlay) h += '<div class="need"><span>다른 앱 위에 표시<small>잠금 화면보다 말씀이 먼저 나오게 합니다</small></span><button data-k="overlay">허용하기</button></div>' +
       (st.sdk >= 35 ? '<div class="need"><span>허용이 막히면<small>앱 정보에서 오른쪽 위 점 세 개를 누르고 제한된 설정 허용을 고른 뒤 다시 해 주세요</small></span><button data-k="details">앱 정보</button></div>' : '');
-    if (!st.battery) h += '<div class="need"><span>배터리 제한 없음<small>휴대폰이 이 앱을 멈추지 않게 합니다</small></span><button data-k="battery">허용하기</button></div>';
+    if (!st.battery) h += '<div class="need"><span>배터리 제한 없음<small>' + (st.sdk >= 31 ? '배터리를 누르고 제한 없음을 골라 주세요.' : '전체 목록에서 True Light를 찾아 최적화하지 않음을 골라 주세요.') + ' 그래야 휴대폰이 앱을 멈추지 않습니다</small></span><button data-k="battery">' + (st.sdk >= 31 ? '앱 정보' : '목록 열기') + '</button></div>';
     if (!st.secure) h += '<div class="need"><span>휴대폰 잠금이 꺼져 있습니다<small>패턴이나 지문을 정하면 말씀 뒤에 나옵니다</small></span><button data-k="secure">정하기</button></div>';
     el.hidden = !h; el.innerHTML = h ? '<h2>처음 한 번만 해 주세요</h2>' + h : '';
     el.onclick = function (e) { var b = e.target.closest('button'); if (b) phone.ask(b.dataset.k); };

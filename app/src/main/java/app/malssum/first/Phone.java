@@ -68,7 +68,9 @@ final class Phone {
             if ("overlay".equals(what)) {
                 open(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, me), Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
             } else if ("battery".equals(what)) {
-                open(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, me), Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                // 제한을 바로 풀어 달라고 하지 않고, 사용자가 직접 고르는 설정 화면을 연다
+                if (Build.VERSION.SDK_INT >= 31) open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me), Settings.ACTION_SETTINGS);
+                else open(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), Settings.ACTION_SETTINGS);
             } else if ("details".equals(what)) {
                 open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me), Settings.ACTION_SETTINGS);
             } else {

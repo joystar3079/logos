@@ -1,4 +1,4 @@
-# 이 저장소에 올리면 GitHub가 설치 파일(malssum-first.apk)을 저절로 만들어 Releases에 올려 준다
+# 이 저장소에 올리면 GitHub가 설치 파일(true-light.apk)을 저절로 만들어 Releases에 올려 준다
 name: 설치 파일 만들기
 
 on:
@@ -22,7 +22,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.13'
 
       # 서명 파일은 저장소에 넣지 않는다. 처음 한 번 만들어 주인만 볼 수 있는 초안에 두고, 다음부터 꺼내 쓴다
       - name: 서명 파일 준비
@@ -43,18 +43,18 @@ jobs:
       - name: 앱 만들기
         run: |
           gradle --no-daemon --stacktrace :app:assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk malssum-first.apk
+          cp app/build/outputs/apk/release/app-release.apk true-light.apk
 
       - name: 만들어진 파일 확인
         run: |
           TOOLS="$ANDROID_HOME/build-tools/35.0.0"
-          "$TOOLS/apksigner" verify --verbose malssum-first.apk
-          "$TOOLS/aapt2" dump badging malssum-first.apk | head -5
+          "$TOOLS/apksigner" verify --verbose true-light.apk
+          "$TOOLS/aapt2" dump badging true-light.apk | head -5
 
       - name: 휴대폰에서 내려받을 수 있게 올리기
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.0.${{ github.run_number }}" malssum-first.apk \
-            --title "말씀 먼저 1.0.${{ github.run_number }}" \
-            --notes "휴대폰에서 malssum-first.apk를 눌러 설치합니다. 이전 버전 위에 그대로 덮어 설치됩니다."
+          gh release create "v1.0.${{ github.run_number }}" true-light.apk \
+            --title "True Light 1.0.${{ github.run_number }}" \
+            --notes "휴대폰에서 true-light.apk를 눌러 설치합니다. 예전 이름인 말씀 먼저가 깔려 있어도 그 위에 그대로 덮어 설치됩니다."
