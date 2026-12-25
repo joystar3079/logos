@@ -1,0 +1,39 @@
+# 가상 휴대폰에서 잠금 화면 순서를 시험한다 (시험이 끝나면 이 가지는 지운다)
+name: 가상 휴대폰 시험
+on:
+  push:
+    branches: [phone-test]
+permissions:
+  contents: read
+jobs:
+  phone:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 34, 36]
+    steps:
+      - uses: actions/checkout@v5
+      - name: 가상 휴대폰 준비
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          BIN="$ANDROID_HOME/cmdline-tools/latest/bin"; IMG="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          yes 2>/dev/null | "$BIN/sdkmanager" --install emulator platform-tools "$IMG" > /tmp/sdk.log 2>&1 || tail -20 /tmp/sdk.log
+          echo no | "$BIN/avdmanager" create avd -n phone -k "$IMG" -d pixel_6
+          "$ANDROID_HOME/emulator/emulator" -version | head -1
+      - name: 시험
+        env:
+          GH_TOKEN: ${{ github.token }}
+          API: ${{ matrix.api }}
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow
+          gh release download v1.0.1 --repo "$GITHUB_REPOSITORY" --pattern malssum-first.apk
+          nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > /tmp/emu.log 2>&1 &
+          timeout 300 adb wait-for-device
+          timeout 420 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 3; done'
+          sleep 15
+          bash phone-test.sh || true
+          /tmp/v/bin/python sheet.py
