@@ -93,7 +93,15 @@ final class Phone {
         });
     }
 
-    /** 이제 휴대폰의 잠금 화면(패턴·지문)으로 넘어간다 */
+    /** 시간이 다 지나 저절로 잠금 화면으로 넘어간다 */
+    @JavascriptInterface
+    public void moveOn() {
+        owner.runOnUiThread(() -> {
+            if (owner instanceof LockActivity) ((LockActivity) owner).moveOn();
+        });
+    }
+
+    /** '잠금 풀기' 단추를 눌러 휴대폰의 잠금 화면(패턴·지문)으로 넘어간다 */
     @JavascriptInterface
     public void unlock() {
         owner.runOnUiThread(() -> {

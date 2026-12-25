@@ -25,6 +25,7 @@ final class Web {
         web.setVerticalScrollBarEnabled(false);
         web.setHorizontalScrollBarEnabled(false);
         web.setHapticFeedbackEnabled(false);
+        web.setDefaultFocusHighlightEnabled(false);     // 자판을 쓸 때 화면이 뿌옇게 덮이지 않게
         web.setOnLongClickListener(v -> true);          // 길게 눌러도 글자가 선택되지 않게
 
         WebSettings s = web.getSettings();

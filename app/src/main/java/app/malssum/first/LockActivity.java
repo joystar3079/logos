@@ -41,9 +41,7 @@ public class LockActivity extends Activity {
     private final Runnable rescue = new Runnable() {
         @Override
         public void run() {
-            if (!reading) return;
-            if (front) openKeyguard();
-            else main.postDelayed(this, 10000L);
+            if (reading) moveOn();
         }
     };
     /** 시간이 남았는데 홈으로 나갔으면 말씀으로 되돌아온다. */
@@ -189,6 +187,13 @@ public class LockActivity extends Activity {
         over = true;
         main.removeCallbacksAndMessages(null);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    /** 시간이 다 지나 저절로 넘어간다. 전화가 오거나 알람이 울리는 동안에는 끝나기를 기다린다. */
+    void moveOn() {
+        timeOver();
+        if (front && !busy(this)) openKeyguard();
+        else main.postDelayed(this::moveOn, 1000L);
     }
 
     /** 휴대폰의 진짜 잠금 화면을 부른다. 풀리면 이 화면은 닫힌다. */

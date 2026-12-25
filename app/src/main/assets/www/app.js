@@ -92,16 +92,16 @@ var APP = (function () {
     phase = 'end'; clearInterval(timer);
     markRead();
     if (phone) phone.over();                        // 정한 시간이 다 지났다고 휴대폰 쪽에 알린다
-    if (S.auto) unlock(); else offer();
+    if (S.auto) unlock(true); else offer();
   }
   function offer() { $('wait').hidden = true; $('open').hidden = false; $('zoom').hidden = false; }
-  function unlock() {
-    if (phone) { offer(); phone.unlock(); return; }
+  function unlock(auto) {
+    if (phone) { offer(); if (auto) phone.moveOn(); else phone.unlock(); return; }
     show('lock'); pad.reset();
   }
   function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { $('toast').hidden = true; }, 3200); }
 
-  $('open').onclick = unlock;
+  $('open').onclick = function () { unlock(false); };
   $('sos').onclick = function () { if (phone) phone.emergency(); else toast('휴대폰에서는 기다리지 않고 바로 긴급 전화 화면이 열립니다'); };
   function zoom(d) { S.size = Math.min(4, Math.max(0, S.size + d)); save(); paint(true); }
   $('small').onclick = function () { zoom(-1); };
