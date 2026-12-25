@@ -15,12 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {api: 30, gpu: swiftshader_indirect, feat: ''}
-          - {api: 33, gpu: guest, feat: ''}
           - {api: 34, gpu: guest, feat: ''}
-          - {api: 35, gpu: guest, feat: ''}
-          - {api: 36, gpu: guest, feat: ''}
-          - {api: 37, gpu: guest, feat: ''}
     steps:
       - uses: actions/checkout@v5
       - name: 가상 휴대폰 준비

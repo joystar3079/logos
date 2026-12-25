@@ -52,8 +52,9 @@ tap 195 621; sleep 8; shot 06b-trial; state 해보기; sleep 12; state 해보기
 off 6; on; sleep 8; shot 06d-galilee; state 갈릴리; wait_until 'NotificationShade|StatusBar|Bouncer|Keyguard' 40; pin; state 풀린뒤
 
 say 7 휴대폰을 껐다 켠 뒤
-adb reboot; sleep 20; LONG=300 adb wait-for-device; timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 3; done'; sleep 20
+adb shell appops write-settings; sleep 2; adb reboot; sleep 20; LONG=300 adb wait-for-device; timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 3; done'; sleep 20
 key 224; sleep 2; shot 07a-boot; key 82; sleep 2; pin; sleep 30; state 부팅뒤; adb shell dumpsys activity services $P | tr -d '\r' | grep -E 'ServiceRecord|isForeground' | head -3 | sed 's/^/STATE /'
+echo "STATE 다시 켠 뒤 허용: $(adb shell appops get $P SYSTEM_ALERT_WINDOW | tr -d '\r')"; adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell appops write-settings; echo "STATE 다시 준 허용: $(adb shell appops get $P SYSTEM_ALERT_WINDOW | tr -d '\r')"
 off 7; on; sleep 7; state 부팅뒤말씀; shot 07b; note 4
 wait_until 'NotificationShade|StatusBar|Bouncer|Keyguard' 50; pin; state 풀린뒤
 
