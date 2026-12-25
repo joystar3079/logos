@@ -9,6 +9,8 @@ jobs:
   phone:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    env:
+      ANDROID_AVD_HOME: /home/runner/.android/avd
     strategy:
       fail-fast: false
       matrix:
@@ -22,8 +24,9 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq libpulse0 libnss3 libxkbfile1 libxcb-cursor0 libgl1 libasound2t64 > /tmp/apt.log 2>&1 || tail -5 /tmp/apt.log
           BIN="$ANDROID_HOME/cmdline-tools/latest/bin"; IMG="system-images;android-${{ matrix.api }};google_apis;x86_64"
           yes 2>/dev/null | "$BIN/sdkmanager" --install emulator platform-tools "$IMG" > /tmp/sdk.log 2>&1 || tail -20 /tmp/sdk.log
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$BIN/avdmanager" create avd -n phone -k "$IMG" -d pixel_6
-          "$ANDROID_HOME/emulator/emulator" -version | head -1
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -qx phone
       - name: 시험
         env:
           GH_TOKEN: ${{ github.token }}
@@ -33,6 +36,7 @@ jobs:
           python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow
           gh release download v1.0.1 --repo "$GITHUB_REPOSITORY" --pattern malssum-first.apk
           nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > /tmp/emu.log 2>&1 &
+          sleep 8; pgrep -f qemu-system > /dev/null || { tail -20 /tmp/emu.log; exit 1; }
           timeout 300 adb wait-for-device || { tail -20 /tmp/emu.log; exit 1; }
           timeout 420 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 3; done'
           sleep 15
