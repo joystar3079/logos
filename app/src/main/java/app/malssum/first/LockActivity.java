@@ -13,6 +13,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.util.Log;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -27,6 +28,7 @@ import android.webkit.WebView;
 public class LockActivity extends Activity {
     static final String TRIAL = "trial";                 // 설정 화면의 '지금 해 보기'로 열었다
     private static LockActivity shown;                    // 지금 떠 있는 말씀 화면
+    private static boolean readied;                       // 화면이 꺼진 것을 알고 다음 말씀을 준비했다
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private WebView web;
@@ -53,14 +55,24 @@ public class LockActivity extends Activity {
 
     /** 화면이 꺼졌다: 다음에 켤 때를 위해 말씀 화면을 올려 둔다. */
     static void prepare(Context c) {
+        if (shown != null && shown.front && shown.awake()) return;     // 신호가 늦게 왔다. 이미 켜져서 보고 있다
+        readied = true;
         if (shown != null) shown.sleep();
-        if (busy(c) || !Settings.canDrawOverlays(c)) return;
-        raise(c);
+        if (allowed(c, "꺼짐")) raise(c);
     }
 
-    /** 화면이 켜졌다 */
-    static void screenOn() {
+    /** 화면이 켜졌다. 꺼졌다는 신호가 늦거나 빠졌더라도 이때 말씀을 띄운다. */
+    static void screenOn(Context c) {
+        if (shown != null && !readied) shown.sleep();
+        readied = false;
+        if ((shown == null || !shown.front) && allowed(c, "켜짐")) raise(c);
         if (shown != null) shown.wake();
+    }
+
+    private static boolean allowed(Context c, String when) {
+        boolean busy = busy(c), overlay = Settings.canDrawOverlays(c);
+        Log.i("malssum", when + " 통화·알람=" + busy + " 위에 표시=" + overlay + " 떠 있음=" + (shown != null));
+        return !busy && overlay;
     }
 
     private static void raise(Context c) {
@@ -208,12 +220,12 @@ public class LockActivity extends Activity {
         keyguard.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
             @Override
             public void onDismissSucceeded() {
-                close();
+                if (over) close();                        // 그사이 화면을 껐다 켰으면 새 말씀을 마저 본다
             }
 
             @Override
             public void onDismissError() {
-                close();                                  // 원래 잠금 화면이 그대로 나온다
+                if (over) close();                        // 원래 잠금 화면이 그대로 나온다
             }
             // 취소하면 '잠금 풀기' 단추가 남아 있어 다시 누를 수 있다
         });
@@ -265,7 +277,12 @@ public class LockActivity extends Activity {
     @Override
     protected void onStop() {
         super.onStop();
-        if (!leaving || !awake()) return;
+        if (!awake()) {                                   // 화면이 꺼졌다. 신호를 기다리지 않고 바로 준비한다
+            readied = true;
+            sleep();
+            return;
+        }
+        if (!leaving) return;
         leaving = false;
         if (trial) close();
         else main.postDelayed(comeBack, 250L);

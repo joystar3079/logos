@@ -21,7 +21,7 @@ public class WatchService extends Service {
         @Override
         public void onReceive(Context c, Intent i) {
             if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) LockActivity.prepare(c);
-            else LockActivity.screenOn();
+            else LockActivity.screenOn(c);
         }
     };
 
@@ -43,6 +43,7 @@ public class WatchService extends Service {
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_SCREEN_OFF);
         filter.addAction(Intent.ACTION_SCREEN_ON);
+        filter.setPriority(IntentFilter.SYSTEM_HIGH_PRIORITY - 1);     // 다른 앱보다 먼저 듣는다
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(screen, filter, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(screen, filter);
     }
