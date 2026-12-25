@@ -18,10 +18,13 @@ say(){ echo; echo "STATE ===== $* ====="; }
 adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
 SIZE=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${SIZE%x*}; H=${SIZE#*x}; echo "STATE 안드로이드 $(adb shell getprop ro.build.version.release | tr -d '\r') (API $API) 화면 $SIZE WebView $(adb shell dumpsys package com.google.android.webview com.android.webview | tr -d '\r' | grep -m1 -oE 'versionName=[0-9.]+')"
 adb shell settings put system screen_off_timeout 600000; adb shell settings put global window_animation_scale 1; adb shell svc power stayon false; adb shell settings put secure immersive_mode_confirmations confirmed
-LONG=240 adb install -r old.apk | sed 's/^/STATE 처음 설치: /'; LONG=240 adb install -r malssum-first.apk | sed 's/^/STATE 새 버전 덮어 설치: /'; echo "STATE 설치된 버전 $(adb shell dumpsys package $P | tr -d '\r' | grep -m1 -oE 'versionName=[0-9.]+')"; adb shell locksettings set-pin 1234
+LONG=240 adb install -r old.apk | sed 's/^/STATE 처음 설치: /'; LONG=240 adb install -r new.apk | sed 's/^/STATE 새 버전 덮어 설치: /'; echo "STATE 설치된 버전 $(adb shell dumpsys package $P | tr -d '\r' | grep -m1 -oE 'versionName=[0-9.]+')"; adb shell locksettings set-pin 1234
 
 say 1 처음 열었을 때: 허용 안내
 adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 9; shot 01a-setup; state 설정화면
+TOP=$(adb shell dumpsys window | tr -d '\r' | grep -m1 -oE 'statusBars frame=\[0,0\]\[[0-9]+,[0-9]+\]' | grep -oE '[0-9]+\]$' | tr -d ']'); TOP=${TOP:-66}; echo "STATE 상태줄 $TOP"
+tap(){ adb shell input tap $((W*$1/390)) $((TOP+W*$2/390)); sleep 1.2; }
+if [ "$API" -ge 35 ]; then tap 306 430; elif [ "$API" -ge 31 ]; then tap 306 321; else tap 298 331; fi; sleep 3; shot 01c-battery; state 배터리단추; key 4; sleep 2; state 돌아온설정
 adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell dumpsys deviceidle whitelist +$P >/dev/null
 adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 7; shot 01b-home
 adb shell dumpsys activity services $P | tr -d '\r' | grep -E 'ServiceRecord|isForeground|foregroundId' | head -4 | sed 's/^/STATE /'
@@ -46,9 +49,7 @@ wait_until 'NotificationShade|StatusBar|Bouncer|Keyguard' 60; state 시간끝; s
 off 4; adb emu gsm call 01012345678 >/dev/null; sleep 5; state 꺼진중전화; shot 05d-call; adb emu gsm cancel 01012345678 >/dev/null; sleep 3; state 전화끝; shot 05e; wait_until 'NotificationShade|StatusBar|Bouncer|Keyguard' 60; pin; state 풀린뒤
 
 say 6 갈릴리 화면과 창빛, 해 보기
-adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; TOP=$(adb shell dumpsys window | tr -d '\r' | grep -m1 -oE 'statusBars frame=\[0,0\]\[[0-9]+,[0-9]+\]' | grep -oE '[0-9]+\]$' | tr -d ']'); TOP=${TOP:-66}; echo "STATE 상태줄 $TOP"
-tap(){ adb shell input tap $((W*$1/390)) $((TOP+W*$2/390)); sleep 1.2; }
-tap 297 523; tap 290 772; sleep 6; shot 06a-settings; state 설정
+adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; tap 297 523; tap 290 772; sleep 6; shot 06a-settings; state 설정
 tap 195 621; sleep 8; shot 06b-trial; state 해보기; sleep 12; state 해보기끝; shot 06c
 off 6; on; sleep 8; shot 06d-galilee; state 갈릴리; wait_until 'NotificationShade|StatusBar|Bouncer|Keyguard' 40; pin; state 풀린뒤
 
