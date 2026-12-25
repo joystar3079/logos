@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+}
+
+def build = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+
+android {
+    namespace = 'app.malssum.first'
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = 'app.malssum.first'
+        minSdk = 26                     // 안드로이드 8.0부터
+        targetSdk = 34
+        versionCode = build
+        versionName = "1.0.${build}"
+    }
+
+    // 같은 서명으로 만들어야 새 버전을 지우지 않고 덮어 설치할 수 있다.
+    // 서명 파일은 저장소에 없고, 설치 파일을 만들 때 build.yml이 꺼내 온다
+    signingConfigs {
+        shared {
+            storeFile = file('malssum.p12')
+            storeType = 'pkcs12'
+            storePassword = 'malssum-first'
+            keyAlias = 'malssum'
+            keyPassword = 'malssum-first'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled = false
+            signingConfig = signingConfigs.shared
+        }
+        debug {
+            signingConfig = signingConfigs.shared
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    lint {
+        checkReleaseBuilds = false
+    }
+}
