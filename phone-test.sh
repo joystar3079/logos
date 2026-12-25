@@ -18,7 +18,7 @@ say(){ echo; echo "STATE ===== $* ====="; }
 adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
 SIZE=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${SIZE%x*}; H=${SIZE#*x}; echo "STATE 안드로이드 $(adb shell getprop ro.build.version.release | tr -d '\r') (API $API) 화면 $SIZE WebView $(adb shell dumpsys package com.google.android.webview com.android.webview | tr -d '\r' | grep -m1 -oE 'versionName=[0-9.]+')"
 adb shell settings put system screen_off_timeout 600000; adb shell settings put global window_animation_scale 1; adb shell svc power stayon false; adb shell settings put secure immersive_mode_confirmations confirmed
-LONG=120 adb install -r old.apk | sed 's/^/STATE 처음 설치: /'; LONG=120 adb install -r malssum-first.apk | sed 's/^/STATE 새 버전 덮어 설치: /'; echo "STATE 설치된 버전 $(adb shell dumpsys package $P | tr -d '\r' | grep -m1 -oE 'versionName=[0-9.]+')"; adb shell locksettings set-pin 1234
+LONG=240 adb install -r old.apk | sed 's/^/STATE 처음 설치: /'; LONG=240 adb install -r malssum-first.apk | sed 's/^/STATE 새 버전 덮어 설치: /'; echo "STATE 설치된 버전 $(adb shell dumpsys package $P | tr -d '\r' | grep -m1 -oE 'versionName=[0-9.]+')"; adb shell locksettings set-pin 1234
 
 say 1 처음 열었을 때: 허용 안내
 adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 9; shot 01a-setup; state 설정화면
@@ -35,6 +35,7 @@ say 3 시간 중에 홈 단추와 뒤로 단추
 off 6; on; sleep 7; state 말씀; key 3; sleep 0.8; state 홈누른직후; shot 03a; sleep 2; state 홈뒤2초; shot 03b; sleep 4; state 홈뒤6초; key 4; sleep 1; state 뒤로; shot 03c
 wait_until 'NotificationShade|StatusBar|Bouncer|Keyguard' 50; state 시간끝; sleep 1; shot 03d; pin; state 풀린뒤
 
+if [ -z "$QUICK" ]; then
 say 4 긴급 전화
 off 6; on; sleep 8; adb shell input tap $((W*65/390)) $((H-W*48/390)); sleep 2.5; state 긴급전화; shot 04a-sos; key 4; sleep 1.5; state 돌아옴; shot 04b
 wait_until 'NotificationShade|StatusBar|Bouncer|Keyguard' 60; state 시간끝; pin; state 풀린뒤
@@ -51,9 +52,10 @@ tap 297 523; tap 290 772; sleep 6; shot 06a-settings; state 설정
 tap 195 621; sleep 8; shot 06b-trial; state 해보기; sleep 12; state 해보기끝; shot 06c
 off 6; on; sleep 8; shot 06d-galilee; state 갈릴리; wait_until 'NotificationShade|StatusBar|Bouncer|Keyguard' 40; pin; state 풀린뒤
 
+fi
 say 7 휴대폰을 껐다 켠 뒤
 adb shell appops write-settings; sleep 2; adb reboot; sleep 20; LONG=300 adb wait-for-device; timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 3; done'; sleep 20
-key 224; sleep 2; shot 07a-boot; key 82; sleep 2; pin; sleep 30; state 부팅뒤; adb shell dumpsys activity services $P | tr -d '\r' | grep -E 'ServiceRecord|isForeground' | head -3 | sed 's/^/STATE /'
+sleep "${QUICK:+100}" 2>/dev/null; key 224; sleep 2; shot 07a-boot; key 82; sleep 2; pin; sleep 30; state 부팅뒤; adb shell dumpsys activity services $P | tr -d '\r' | grep -E 'ServiceRecord|isForeground' | head -3 | sed 's/^/STATE /'
 echo "STATE 다시 켠 뒤 허용: $(adb shell appops get $P SYSTEM_ALERT_WINDOW | tr -d '\r')"; adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell appops write-settings; echo "STATE 다시 준 허용: $(adb shell appops get $P SYSTEM_ALERT_WINDOW | tr -d '\r')"
 off 7; on; sleep 7; state 부팅뒤말씀; shot 07b; note 4
 wait_until 'NotificationShade|StatusBar|Bouncer|Keyguard' 50; pin; state 풀린뒤
