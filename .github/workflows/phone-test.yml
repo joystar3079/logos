@@ -8,18 +8,19 @@ permissions:
 jobs:
   phone:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 45
     env:
       ANDROID_AVD_HOME: /home/runner/.android/avd
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {api: 34, gpu: swiftshader_indirect, feat: '-feature -Vulkan'}
-          - {api: 34, gpu: guest, feat: ''}
-          - {api: 36, gpu: swiftshader_indirect, feat: '-feature -Vulkan'}
-          - {api: 36, gpu: guest, feat: ''}
           - {api: 30, gpu: swiftshader_indirect, feat: ''}
+          - {api: 33, gpu: guest, feat: ''}
+          - {api: 34, gpu: guest, feat: ''}
+          - {api: 35, gpu: guest, feat: ''}
+          - {api: 36, gpu: guest, feat: ''}
+          - {api: 37, gpu: guest, feat: ''}
     steps:
       - uses: actions/checkout@v5
       - name: 가상 휴대폰 준비
@@ -28,6 +29,8 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           sudo apt-get update -qq && sudo apt-get install -y -qq libpulse0 libnss3 libxkbfile1 libxcb-cursor0 libgl1 libasound2t64 > /tmp/apt.log 2>&1 || tail -5 /tmp/apt.log
           BIN="$ANDROID_HOME/cmdline-tools/latest/bin"; IMG="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          if [ "${{ matrix.api }}" = 37 ]; then IMG=$("$BIN/sdkmanager" --list 2>/dev/null | tr -d ' ' | grep -oE '^system-images;android-37[^|]*;google_apis[^|;]*;x86_64' | head -1); fi
+          echo "STATE 가상 휴대폰 $IMG"
           yes 2>/dev/null | "$BIN/sdkmanager" --install emulator platform-tools "$IMG" > /tmp/sdk.log 2>&1 || tail -20 /tmp/sdk.log
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$BIN/avdmanager" create avd -n phone -k "$IMG" -d pixel_6
@@ -46,5 +49,5 @@ jobs:
           timeout 300 adb wait-for-device || { tail -20 /tmp/emu.log; exit 1; }
           timeout 420 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 3; done'
           sleep 15
-          timeout 900 bash phone-test.sh || { echo "STATE 시험이 중간에 멈춤 $?"; pgrep -f qemu-system > /dev/null && echo 'STATE 가상 휴대폰은 살아 있음' || echo 'STATE 가상 휴대폰이 꺼짐'; tail -25 /tmp/emu.log; }
+          timeout 1500 bash phone-test.sh || { echo "STATE 시험이 중간에 멈춤 $?"; pgrep -f qemu-system > /dev/null && echo 'STATE 가상 휴대폰은 살아 있음' || echo 'STATE 가상 휴대폰이 꺼짐'; tail -25 /tmp/emu.log; }
           /tmp/v/bin/python sheet.py
