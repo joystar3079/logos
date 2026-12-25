@@ -14,7 +14,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [30, 34, 36]
+        include:
+          - {api: 34, gpu: swiftshader_indirect, feat: '-feature -Vulkan'}
+          - {api: 34, gpu: guest, feat: ''}
+          - {api: 36, gpu: swiftshader_indirect, feat: '-feature -Vulkan'}
+          - {api: 36, gpu: guest, feat: ''}
+          - {api: 30, gpu: swiftshader_indirect, feat: ''}
     steps:
       - uses: actions/checkout@v5
       - name: 가상 휴대폰 준비
@@ -34,11 +39,12 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow
-          gh release download v1.0.1 --repo "$GITHUB_REPOSITORY" --pattern malssum-first.apk
-          nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > /tmp/emu.log 2>&1 &
+          gh release download v1.0.1 --repo "$GITHUB_REPOSITORY" --pattern malssum-first.apk --output old.apk
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern malssum-first.apk
+          nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${{ matrix.gpu }} ${{ matrix.feat }} -memory 4096 -cores 4 > /tmp/emu.log 2>&1 &
           sleep 8; pgrep -f qemu-system > /dev/null || { tail -20 /tmp/emu.log; exit 1; }
           timeout 300 adb wait-for-device || { tail -20 /tmp/emu.log; exit 1; }
           timeout 420 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 3; done'
           sleep 15
-          bash phone-test.sh || true
+          timeout 900 bash phone-test.sh || { echo "STATE 시험이 중간에 멈춤 $?"; pgrep -f qemu-system > /dev/null && echo 'STATE 가상 휴대폰은 살아 있음' || echo 'STATE 가상 휴대폰이 꺼짐'; tail -25 /tmp/emu.log; }
           /tmp/v/bin/python sheet.py
