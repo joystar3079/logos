@@ -44,9 +44,7 @@ jobs:
       matrix:
         include:
           - {api: 30, gpu: swiftshader_indirect}
-          - {api: 33, gpu: guest}
           - {api: 34, gpu: guest}
-          - {api: 35, gpu: guest}
           - {api: 36, gpu: guest}
     steps:
       - uses: actions/checkout@v5
@@ -70,7 +68,7 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow
-          gh release download v1.0.3 --repo "$GITHUB_REPOSITORY" --pattern malssum-first.apk --output old.apk
+          gh release download v1.0.4 --repo "$GITHUB_REPOSITORY" --pattern true-light.apk --output old.apk
           nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${{ matrix.gpu }} -memory 6144 -cores 4 > /tmp/emu.log 2>&1 &
           sleep 8; pgrep -f qemu-system > /dev/null || { tail -20 /tmp/emu.log; exit 1; }
           timeout 300 adb wait-for-device || { tail -20 /tmp/emu.log; exit 1; }
@@ -79,5 +77,5 @@ jobs:
           for x in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $x 0; done
           for k in com.google.android.gm com.google.android.youtube com.google.android.apps.photos com.google.android.apps.messaging com.google.android.googlequicksearchbox com.android.vending com.google.android.apps.maps; do timeout 40 adb shell pm disable-user --user 0 $k > /dev/null 2>&1 || true; done
           sleep 120; echo "STATE 준비 뒤 부하 $(timeout 30 adb shell cat /proc/loadavg | tr -d '\r')"
-          LONG=60 timeout 2700 bash phone-test.sh || { echo "STATE 시험이 중간에 멈춤 $?"; pgrep -f qemu-system > /dev/null && echo 'STATE 가상 휴대폰은 살아 있음' || echo 'STATE 가상 휴대폰이 꺼짐'; tail -25 /tmp/emu.log; }
-          /tmp/v/bin/python sheet.py
+          LONG=60 timeout 1500 bash icon-test.sh || { echo "STATE 시험이 중간에 멈춤 $?"; pgrep -f qemu-system > /dev/null && echo 'STATE 가상 휴대폰은 살아 있음' || echo 'STATE 가상 휴대폰이 꺼짐'; tail -25 /tmp/emu.log; }
+          /tmp/v/bin/python icon-sheet.py

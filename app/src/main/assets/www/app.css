@@ -8,6 +8,7 @@
 html,body{height:100%;margin:0;overflow:hidden;background:#050609}
 body{color:var(--fg);font:400 16px/1.55 "Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;word-break:keep-all;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;touch-action:manipulation}
+button:focus,input:focus{outline:0}
 button:focus-visible,input:focus-visible{outline:3px solid #8FB8FF;outline-offset:2px}
 h1,h2,p{margin:0;font-weight:400}
 [hidden]{display:none!important}

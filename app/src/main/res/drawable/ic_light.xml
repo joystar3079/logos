@@ -1,29 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 어둠 속에서 말씀을 비추는 빛 -->
+<!-- True Light: 하늘에 뜬 하얀 빛과 여덟 줄기 빛살 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:pathData="M54,18 A36,36 0 1,1 54,90 A36,36 0 1,1 54,18 Z">
+    <path android:pathData="M54,30.375 A23.625,23.625 0 1,1 54,77.625 A23.625,23.625 0 1,1 54,30.375 Z">
         <aapt:attr name="android:fillColor">
             <gradient
                 android:centerX="54"
                 android:centerY="54"
-                android:gradientRadius="36"
+                android:gradientRadius="23.625"
                 android:type="radial">
-                <item android:color="#FFFFFFFF" android:offset="0" />
-                <item android:color="#FFFFFFFF" android:offset="0.6" />
-                <item android:color="#B3FFF8EA" android:offset="0.76" />
-                <item android:color="#33FFEFD4" android:offset="0.9" />
-                <item android:color="#00FFEFD4" android:offset="1" />
+                <item android:color="#FFFFF9C9" android:offset="0" />
+                <item android:color="#FFFFFFFF" android:offset="0.46" />
+                <item android:color="#00FFFFFF" android:offset="1" />
             </gradient>
         </aapt:attr>
     </path>
     <path
-        android:pathData="M43,47 H65 M40,54 H68 M45,61 H63"
-        android:strokeWidth="2.6"
-        android:strokeColor="#FF14110B"
-        android:strokeLineCap="round" />
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M59.512,47.588 L69.019,35.002 Q69.609,34.214 70.312,34.903 L73.097,37.688 Q73.786,38.391 72.998,38.981 L60.413,48.487 Z M60.413,59.512 L72.998,69.019 Q73.786,69.609 73.097,70.312 L70.312,73.097 Q69.609,73.786 69.019,72.998 L59.512,60.413 Z M48.487,60.413 L38.981,72.998 Q38.391,73.786 37.688,73.097 L34.903,70.312 Q34.214,69.609 35.002,69.019 L47.588,59.512 Z M47.588,48.487 L35.002,38.981 Q34.214,38.391 34.903,37.688 L37.688,34.903 Q38.391,34.214 38.981,35.002 L48.487,47.588 Z M53.297,45.562 L50.498,25.017 Q50.344,23.906 51.469,23.906 L56.531,23.906 Q57.656,23.906 57.502,25.017 L54.703,45.562 Z M62.438,53.297 L82.983,50.498 Q84.094,50.344 84.094,51.469 L84.094,56.531 Q84.094,57.656 82.983,57.502 L62.438,54.703 Z M54.703,62.438 L57.502,82.983 Q57.656,84.094 56.531,84.094 L51.469,84.094 Q50.344,84.094 50.498,82.983 L53.297,62.438 Z M45.562,54.703 L25.017,57.502 Q23.906,57.656 23.906,56.531 L23.906,51.469 Q23.906,50.344 25.017,50.498 L45.562,53.297 Z" />
 </vector>
