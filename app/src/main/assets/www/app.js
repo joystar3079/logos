@@ -45,7 +45,8 @@ var APP = (function () {
   /* ---------- 화면 크기 맞추기 ---------- */
   var H = 844;
   function fit() {
-    var w = innerWidth, h = innerHeight, framed = w > 560, z = framed ? Math.min(1, (h - 36) / 844) : w / 390, el = $('phone');
+    // innerWidth 는 안의 그림(390)이 화면보다 넓으면 그 너비를 돌려주기도 하므로, 화면에 꼭 맞는 틀의 크기를 잰다
+    var v = $('view').getBoundingClientRect(), w = v.width, h = v.height, framed = w > 560, z = framed ? Math.min(1, (h - 36) / 844) : w / 390, el = $('phone');
     H = framed ? 844 : Math.max(480, h / z);
     el.className = framed ? 'framed' : '';
     el.style.height = H + 'px';
@@ -66,7 +67,7 @@ var APP = (function () {
     $('small').disabled = S.size === 0; $('large').disabled = S.size === 4;
   }
   function begin() {
-    load(); shown = S.cur; phase = 'intro'; gone = 0; left = S.secs * 1000; dirty = false;
+    fit(); load(); shown = S.cur; phase = 'intro'; gone = 0; left = S.secs * 1000; dirty = false;
     show('read'); ['wait', 'open', 'zoom', 'toast'].forEach(function (k) { $(k).hidden = true; });
     $('fill').style.width = '0';
     paint(false);
@@ -202,7 +203,7 @@ var APP = (function () {
     el.hidden = !h; el.innerHTML = h ? '<h2>처음 한 번만 해 주세요</h2>' + h : '';
     el.onclick = function (e) { var b = e.target.closest('button'); if (b) phone.ask(b.dataset.k); };
   }
-  function home() { clearInterval(timer); phase = 'idle'; load(); setup(); show('home'); sync(); }
+  function home() { clearInterval(timer); phase = 'idle'; fit(); load(); setup(); show('home'); sync(); }
 
   addEventListener('resize', function () {
     var h = H; fit();
