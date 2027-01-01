@@ -43,9 +43,15 @@ h1,h2,p{margin:0;font-weight:400}
 /* E: 글씨가 스스로 빛난다. 빛은 .halo 와 .shine 에 그리고, 글자(.w)는 자리와 읽어 주기를 맡는다 */
 .halo,.shine{position:absolute;left:0;width:390px}
 .sE .verse{color:#FFFFFF}
-.sE .cap{color:#A9AFBB;animation:glow 1s 4.3s ease-out backwards}
+.sE .cap{color:#A9AFBB;opacity:0}
+.sE.go .cap{opacity:1;animation:glow 1s 4.3s ease-out backwards}
+.sE.still .cap{opacity:1}
+.sE .pour{display:none}
+.sE.go .pour{display:block}
 .sE.sD .cap{color:#C9D0E2}
-.sE .w{font-weight:500;text-shadow:0 0 .2em rgba(255,253,246,.6),0 0 .6em rgba(255,246,222,.55),0 0 1.3em rgba(255,238,204,.4);animation:glow 1.5s 2.3s ease-out backwards}
+.sE .w{font-weight:500;text-shadow:0 0 .2em rgba(255,253,246,.6),0 0 .6em rgba(255,246,222,.55),0 0 1.3em rgba(255,238,204,.4);opacity:0}
+.sE.go .w{opacity:1;animation:glow 1.5s 2.3s ease-out backwards}
+.sE.still .w{opacity:1}
 .sE.lit .w{color:transparent;text-shadow:none}
 .orb{position:absolute;left:-230px;top:-230px;width:460px;height:460px;border-radius:50%;opacity:0;background:radial-gradient(circle,rgba(255,255,255,1) 0%,rgba(255,254,250,.74) 4%,rgba(255,251,242,.46) 9%,rgba(255,248,234,.26) 16%,rgba(255,245,226,.13) 26%,rgba(255,242,220,.055) 40%,rgba(255,240,214,.015) 54%,rgba(255,240,214,0) 66%);animation:fade 1.7s 2.2s ease-in-out backwards}
 .core{opacity:0;animation:fade .55s 2.15s ease-out backwards}

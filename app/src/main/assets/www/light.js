@@ -356,7 +356,7 @@ var LIGHT = (function () {
     }
 
     /* cv: 글씨를 그릴 판, halo: 말씀 전체를 감싸는 빛을 그릴 판, water: 글씨를 따라 밝아질 물결(없으면 null)
-       o = {rows, fs, k, w, h, cx, cy, tint, font, seed, still}. k 는 화면 1px 에 들어가는 점의 수 */
+       o = {rows, fs, k, w, h, cx, cy, tint, font, seed, still, go}. k 는 화면 1px 에 들어가는 점의 수, go 는 첫 그림 때 부를 일 */
     function start(cv, halo, water, o) {
       var k = o.k, em = o.fs * k, c = TINT[o.tint], rnd = seeded(o.seed), g, L, chars, core, near, wide, star, seed, parts = [], jobs = [], t0 = 0, third = em / 3, lights = water ? [halo, water] : [halo];
       cv.width = Math.round(o.w * k); cv.height = Math.round(o.h * k); g = cv.getContext('2d');
@@ -429,7 +429,8 @@ var LIGHT = (function () {
       function ready() { while (jobs.length) jobs.shift()(); }
       function step(now) {
         if (!cv.isConnected) return;                 // 화면이 바뀌었다
-        t0 = t0 || now; var t = (now - t0) / 1000;
+        if (!t0) { t0 = now; if (o.go) o.go(); }      // 날아오는 빛도 바로 이때 떠난다
+        var t = (now - t0) / 1000;
         if (t >= T.touch - 0.2) ready(); else if (jobs.length) jobs.shift()();
         if (t >= T.rest) { rest(); return; }
         if (t >= T.touch - 0.2) frame(t);
@@ -458,25 +459,27 @@ var LIGHT = (function () {
     return '<div aria-hidden="true" class="pour"><div class="pt" style="left:195px;top:' + px(cy) + ';animation:comeX 1.7s .35s cubic-bezier(.2,.5,.3,1) backwards"><div class="pt" style="--fy:' + px(-(cy + 78)) + ';animation:comeY 1.7s .35s cubic-bezier(.5,.1,.45,1) backwards"><div class="pt" style="animation:pour 3.6s .35s ease-in-out backwards">' +
       '<div class="orb"></div><div class="pt core">' + ray('left:-1.5px;top:-58px;width:3px;height:116px', 'bottom') + ray('left:-58px;top:-1.5px;width:116px;height:3px', 'right') + '<div style="position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#FFFFFF"></div></div></div></div></div></div>';
   }
-  function glow(el, v, p, lake, still) {
-    var cv = el.querySelector('.shine'), halo = el.querySelector('.halo'), k = cv.getBoundingClientRect().width / 390 * (window.devicePixelRatio || 1) || 2, top, tall, y;
-    k = Math.min(3.2, k);
+  // k 는 화면을 바꾸기 전에 재어 둔다. 바꾼 뒤에 크기를 물으면, 오래 꺼져 있던 화면에서는 움직임이 이미 끝난 것으로 쳐서 빛이 오는 모습이 보이지 않는다
+  function glow(el, v, p, k, lake, still) {
+    var cv = el.querySelector('.shine'), halo = el.querySelector('.halo'), top, tall, go = function () { el.classList.add('go'); };
+    k = Math.min(3.2, k || 2);
     // 점 하나에 점 하나가 꼭 맞도록 판의 자리를 맞춘다
-    top = Math.round(parseFloat(cv.style.top) * k) / k; tall = Math.round(parseFloat(cv.style.height) * k) / k; y = p.cy - top;
+    top = Math.round(parseFloat(cv.style.top) * k) / k; tall = Math.round(parseFloat(cv.style.height) * k) / k;
     [cv, halo].forEach(function (c) { c.style.top = top + 'px'; c.style.height = tall + 'px'; });
     try {
-      SHINE.start(cv, halo, el.querySelector('.water'), { rows: p.rows.filter(function (r) { return r.k === 'w'; }), fs: p.fs, k: k, w: 390, h: tall, cx: 195, cy: y, tint: lake ? 'lake' : 'dark', font: FONT, seed: v[0] * 7919 + v[1] * 131 + v[2] * 17 + 5, still: still });
+      SHINE.start(cv, halo, el.querySelector('.water'), { rows: p.rows.filter(function (r) { return r.k === 'w'; }), fs: p.fs, k: k, w: 390, h: tall, cx: 195, cy: p.cy - top, tint: lake ? 'lake' : 'dark', font: FONT, seed: v[0] * 7919 + v[1] * 131 + v[2] * 17 + 5, still: still, go: go });
       el.classList.add('lit');
-    } catch (e) { cv.remove(); halo.remove(); }      // 그리지 못하는 휴대폰에서는 글씨 그대로 보인다
+    } catch (e) { cv.remove(); halo.remove(); requestAnimationFrame(go); }      // 그리지 못하는 휴대폰에서는 글씨 그대로 보인다
   }
 
   /* 화면 하나를 그린다. o = {scene, tone, back, size, H, clock, date} */
   function draw(el, v, o) {
-    var tone = o.scene === 'C' ? 'window' : o.scene === 'E' ? 'white' : o.tone, lake = o.scene === 'E' && o.back === 'lake', p = o.scene === 'E' ? plan(v, 'E', o.size, o.H, lake ? 'lake' : 'dark') : null;
+    var tone = o.scene === 'C' ? 'window' : o.scene === 'E' ? 'white' : o.tone, lake = o.scene === 'E' && o.back === 'lake', p = o.scene === 'E' ? plan(v, 'E', o.size, o.H, lake ? 'lake' : 'dark') : null,
+      k = p && el.getBoundingClientRect().width / 390 * (window.devicePixelRatio || 1);
     el.className = 'scene s' + o.scene + (lake ? ' sD' : '') + ' ' + tone + (o.still ? ' still' : '') + (o.H < 720 ? ' short' : '');
     el.innerHTML = (p ? sceneE(p, lake, o.H) : o.scene === 'C' ? sceneC(v, o.size, o.H) : o.scene === 'B' ? sceneB(v, o.size, o.H, tone) : sceneAD(o.scene, v, o.size, o.H, tone)) +
       '<div class="clock"><b>' + esc(o.clock) + '</b><span>' + esc(o.date) + '</span></div>';
-    if (p) glow(el, v, p, lake, o.still);
+    if (p) glow(el, v, p, k, lake, o.still);
   }
   return { draw: draw, plan: plan, SCENES: SCENES, BOOK: BOOK, FONT: FONT };
 })();

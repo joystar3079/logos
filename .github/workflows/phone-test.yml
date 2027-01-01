@@ -78,5 +78,5 @@ jobs:
           for x in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $x 0; done
           for k in com.google.android.gm com.google.android.youtube com.google.android.apps.photos com.google.android.apps.messaging com.google.android.googlequicksearchbox com.android.vending com.google.android.apps.maps; do timeout 40 adb shell pm disable-user --user 0 $k > /dev/null 2>&1 || true; done
           sleep 120; echo "STATE 준비 뒤 부하 $(timeout 30 adb shell cat /proc/loadavg | tr -d '\r')"
-          LONG=60 timeout 2400 bash glow2.sh || { echo "STATE 시험이 중간에 멈춤 $?"; pgrep -f qemu-system > /dev/null && echo 'STATE 가상 휴대폰은 살아 있음' || echo 'STATE 가상 휴대폰이 꺼짐'; tail -25 /tmp/emu.log; }
+          LONG=60 timeout 2400 bash glow3.sh || { echo "STATE 시험이 중간에 멈춤 $?"; pgrep -f qemu-system > /dev/null && echo 'STATE 가상 휴대폰은 살아 있음' || echo 'STATE 가상 휴대폰이 꺼짐'; tail -25 /tmp/emu.log; }
           /tmp/v/bin/python sheet.py
