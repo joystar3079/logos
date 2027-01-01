@@ -73,6 +73,7 @@ var APP = (function () {
     $('fill').style.width = '0';
     paint(false);
     t0 = performance.now(); clearInterval(timer); timer = setInterval(tick, 100);
+    requestAnimationFrame(function () { if (phase === 'intro') gone = 0; });      // 느린 휴대폰에서도 첫 그림이 나온 때부터 센다
   }
   function tick() {
     var t = performance.now(), dt = Math.min(400, t - t0); t0 = t;

@@ -277,10 +277,11 @@ var LIGHT = (function () {
     function ease(x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
     function seeded(n) { return function () { n = (n * 16807) % 2147483647; return n / 2147483647; }; }
     // 그림을 번지게 해서 겹쳐 담는다. 넓게 번지는 빛일수록 작게 줄인 그림에서 번지게 하므로 일이 아주 적다
+    // (예전 웹뷰는 작은 판과 큰 판을 다른 장치로 그려 오가는 데 1~2초가 걸리므로, 모두 큰 판이 되게 한다)
     function spread(src, list, em) {
-      var out = mk(src.width, src.height);
+      var big = function (w, h) { w = Math.ceil(w); return mk(w, Math.max(h, 17000 / w)); }, out = big(src.width, src.height);
       list.forEach(function (l) {
-        var d = Math.max(1, l[0] * em / 6), a = mk(src.width / d, src.height / d), b = mk(a.width, a.height), far = a.width * 2, g = b.g;
+        var d = Math.max(1, l[0] * em / 6), a = big(src.width / d, src.height / d), b = big(a.width, a.height), far = a.width * 2, g = b.g;
         a.g.drawImage(src, 0, 0, src.width / d, src.height / d);
         g.shadowColor = 'rgba(' + l[1] + ',' + l[2] + ')'; g.shadowBlur = l[0] * em / d; g.shadowOffsetX = far; g.drawImage(a, -far, 0);
         out.g.drawImage(b, 0, 0, b.width * d, b.height * d);
