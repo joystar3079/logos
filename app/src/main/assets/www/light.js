@@ -413,7 +413,7 @@ var LIGHT = (function () {
           shed(near, l, a * 0.52 + b * 0.6, e, X + l.x * e, Y + l.y * e);
         }
         g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, cv.width, cv.height); g.drawImage(low, 0, 0, W * 3, H * 3); e *= 3;
-        for (i = 0; i < n; i++) { l = L[i]; u = t - l.d; if (u > 0) { g.globalAlpha = ease(u / 0.05); put(g, core, l, e, X * 3 + l.x * e, Y * 3 + l.y * e, flat); } }
+        for (i = 0; i < n; i++) { l = L[i]; u = t - l.d; if (u > 0.03) { g.globalAlpha = ease((u - 0.03) / 0.05); put(g, core, l, e, X * 3 + l.x * e, Y * 3 + l.y * e, flat); } }
         if (star && t < T.rest) {
           g.globalCompositeOperation = 'lighter';
           for (i = 0; i < n; i++) if (L[i].spark) {
