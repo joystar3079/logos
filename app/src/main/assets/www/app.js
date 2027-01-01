@@ -8,7 +8,7 @@ var APP = (function () {
 
   /* ---------- 저장 ---------- */
   // cur: 다음에 보여 줄 말씀의 차례, read: 지금까지 다 읽은 횟수, recent: 무작위에서 최근 나온 말씀
-  var S = { on: true, scene: 'A', tone: 'white', secs: 10, auto: true, size: 2, order: 'seq', cur: 0, read: 0, recent: [] };
+  var S = { on: true, scene: 'A', tone: 'white', back: 'dark', secs: 10, auto: true, size: 2, order: 'seq', cur: 0, read: 0, recent: [] };
   function load() {
     var t = null, d, k;
     try { t = phone ? phone.load() : localStorage.getItem(KEY); } catch (e) {}
@@ -16,6 +16,7 @@ var APP = (function () {
     for (k in S) if (d[k] !== undefined && typeof d[k] === typeof S[k]) S[k] = d[k];
     if (!LIGHT.SCENES[S.scene]) S.scene = 'A';
     if (S.tone !== 'window') S.tone = 'white';
+    if (S.back !== 'lake') S.back = 'dark';
     S.secs = Math.min(300, Math.max(1, Math.round(S.secs) || 10));
     S.size = Math.min(4, Math.max(0, Math.round(S.size) || 0));
     S.cur = ((Math.round(S.cur) || 0) % N + N) % N;
@@ -62,8 +63,8 @@ var APP = (function () {
   var phase = 'idle', shown = 0, left = 0, gone = 0, t0 = 0, timer = 0, held = false, dirty = false;
   function paint(quiet) {
     var n = now();
-    LIGHT.draw($('scene'), VERSES[shown], { scene: S.scene, tone: S.tone, size: S.size, H: H, clock: n.clock, date: n.date, still: quiet || still });
-    $('read').className = 'page s' + S.scene + (S.scene === 'C' || S.tone === 'window' ? ' window' : '');
+    LIGHT.draw($('scene'), VERSES[shown], { scene: S.scene, tone: S.tone, back: S.back, size: S.size, H: H, clock: n.clock, date: n.date, still: quiet || still });
+    $('read').className = 'page s' + S.scene + (S.scene === 'E' ? (S.back === 'lake' ? ' sD' : '') : S.scene === 'C' || S.tone === 'window' ? ' window' : '');
     $('small').disabled = S.size === 0; $('large').disabled = S.size === 4;
   }
   function begin() {
@@ -152,8 +153,9 @@ var APP = (function () {
   }
   var play = false;
   var groups = [
-    choices('scenes', ['A', 'B', 'C', 'D'].map(function (k) { return [k, '<b>' + k + '</b><span>' + LIGHT.SCENES[k].name.replace('말씀을 ', '말씀을<br>').replace('갈릴리의 ', '갈릴리의<br>').replace('펼쳐지는 ', '펼쳐지는<br>').replace('창으로 ', '창으로<br>') + '</span>', '화면 ' + k + ', ' + LIGHT.SCENES[k].name]; }), function () { return S.scene; }, function (v) { S.scene = v; play = true; }),
+    choices('scenes', ['A', 'B', 'C', 'D', 'E'].map(function (k) { return [k, '<b>' + k + '</b><span>' + LIGHT.SCENES[k].name.replace('말씀을 ', '말씀을<br>').replace('갈릴리의 ', '갈릴리의<br>').replace('펼쳐지는 ', '펼쳐지는<br>').replace('창으로 ', '창으로<br>').replace('빛나는 ', '빛나는<br>') + '</span>', '화면 ' + k + ', ' + LIGHT.SCENES[k].name]; }), function () { return S.scene; }, function (v) { S.scene = v; play = true; }),
     choices('tones', [['white', '<i></i><span>하얀 빛</span>'], ['window', '<i></i><span>창빛</span>']], function () { return S.scene === 'C' ? '' : S.tone; }, function (v) { S.tone = v; play = true; }),
+    choices('backs', [['dark', '<i aria-hidden="true">가</i><span>어두운 바탕</span>'], ['lake', '<i aria-hidden="true">가</i><span>갈릴리</span>']], function () { return S.back; }, function (v) { S.back = v; play = true; }),
     choices('quick', [[5, '5초'], [10, '10초'], [20, '20초'], [30, '30초'], [60, '1분']], function () { return S.secs; }, function (v) { S.secs = v; }),
     choices('autos', [[true, '저절로 잠금 화면으로'], [false, '눌러서 넘어가기']], function () { return S.auto; }, function (v) { S.auto = v; }),
     choices('sizes', [0, 1, 2, 3, 4].map(function (n) { return [n, '<span style="font-size:' + (15 + n * 4) + 'px">가</span>', '글자 크기 ' + (n + 1) + '단계']; }), function () { return S.size; }, function (v) { S.size = v; }),
@@ -175,18 +177,18 @@ var APP = (function () {
   $('try').onclick = function () { save(); if (phone) phone.tryNow(); else begin(); };
 
   function sync() {
-    var n = now(), C = S.scene === 'C';
+    var n = now(), C = S.scene === 'C', E = S.scene === 'E';
     groups.forEach(function (g) { g.sync(); });
     $('on').setAttribute('aria-checked', String(S.on));
     $('sub').textContent = S.on ? (phone ? '휴대폰을 켜면 예수님 말씀이 먼저 나옵니다.' : '미리 보기입니다. 지금 해 보기를 누르면 휴대폰을 켠 것처럼 말씀이 나옵니다.') : '지금은 꺼져 있어 말씀 화면이 나오지 않습니다.';
-    $('tones').className = 'row' + (C ? ' off' : '');
-    $('toneNote').textContent = C ? 'C 화면은 창 그림자가 드는 빛 그대로입니다. 말씀 배경은 A·B·D에서 고를 수 있습니다.' : '창빛은 C 화면의 흙벽과 따스한 색감에 십자가 그림자를 드리운 배경입니다.';
+    $('tones').className = 'row' + (C ? ' off' : ''); $('tones').hidden = E; $('backs').hidden = !E;
+    $('toneNote').textContent = E ? 'E 화면은 배경을 밝히지 않고 글씨에서만 빛이 납니다.' : C ? 'C 화면은 창 그림자가 드는 빛 그대로입니다. 말씀 배경은 A·B·D에서 고를 수 있습니다.' : '창빛은 C 화면의 흙벽과 따스한 색감에 십자가 그림자를 드리운 배경입니다.';
     $('secsOut').textContent = secText(S.secs);
     $('less').disabled = S.secs <= 1; $('more').disabled = S.secs >= 300;
     $('next').innerHTML = '다음 말씀은 <b></b>입니다.'; $('next').firstElementChild.textContent = where(VERSES[S.cur]);
     $('books').hidden = S.order === 'rand';
     $('count').textContent = S.order === 'rand' ? '최근에 본 말씀은 다시 나오지 않습니다. 지금까지 ' + S.read + '절을 읽었습니다.' : '복음서를 누르면 그 복음서 처음부터 이어집니다. 지금까지 ' + S.read + '절을 읽었습니다.';
-    LIGHT.draw($('miniScene'), VERSES[S.cur], { scene: S.scene, tone: S.tone, size: S.size, H: 844, clock: n.clock, date: n.date, still: still || !play });
+    LIGHT.draw($('miniScene'), VERSES[S.cur], { scene: S.scene, tone: S.tone, back: S.back, size: S.size, H: 844, clock: n.clock, date: n.date, still: still || !play });
     play = false;
   }
   $('cuts').textContent = '4복음서에서 예수님이 직접 하신 말씀 ' + N.toLocaleString('ko-KR') + '절을 실었습니다. 이 가운데 ' + CUT + '절은 말씀 앞뒤의 글을 빼고 보여 줍니다.';
