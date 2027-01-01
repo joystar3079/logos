@@ -32,7 +32,7 @@
 
 ## 폴더
 
-- `app/src/main/assets/www`: 화면. `light.js`는 네 가지 빛 화면, `app.js`는 설정과 시간, `verses.js`는 말씀 1,927절
+- `app/src/main/assets/www`: 화면. `light.js`는 다섯 가지 빛 화면, `app.js`는 설정과 시간, `verses.js`는 말씀 1,927절
 - `app/src/main/java`: 화면이 꺼지고 켜지는 것을 지켜보고 잠금 화면을 부르는 부분
 - `.github/workflows/build.yml`: 설치 파일을 저절로 만드는 순서
 

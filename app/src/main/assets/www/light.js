@@ -1,4 +1,4 @@
-/* 말씀 화면 네 가지(A·B·C·D)를 그리는 곳.
+/* 말씀 화면 다섯 가지(A·B·C·D·E)를 그리는 곳.
    화면은 가로 390을 기준으로 그리고, 휴대폰 크기에 맞춰 통째로 늘리거나 줄인다. */
 var LIGHT = (function () {
   'use strict';
@@ -11,7 +11,8 @@ var LIGHT = (function () {
     A: { name: '말씀을 비추는 빛', S: [20, 23, 26, 28, 30], cy: 412, seen: 4900 },
     B: { name: '펼쳐지는 빛', S: [18, 21, 24, 26, 28], cy: 412, seen: 4900 },
     C: { name: '창으로 든 빛', S: [20, 23, 26, 27.5, 29], cy: 403, seen: 6300 },
-    D: { name: '갈릴리의 새벽', S: [19, 21, 23, 25, 27], cy: 350, seen: 5100 }
+    D: { name: '갈릴리의 새벽', S: [19, 21, 23, 25, 27], cy: 350, seen: 5100 },
+    E: { name: '빛나는 말씀', S: [20, 23, 26, 28, 30], cy: 412, seen: 5200 }
   };
 
   var esc = function (s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
@@ -95,8 +96,8 @@ var LIGHT = (function () {
   }
   var memo = {};
   function plan(v, id, lv, H, tone) {
-    var sc = SCENES[id], S4 = sc.S[4], bs = blocks(v), head = tone === 'window' && id !== 'C' ? HEAD : 0, key = [v[0], v[1], v[2], id, Math.round(H), head].join(), m = memo[key], W, L, o, s, f, cap;
-    var cy = sc.cy * H / 844, amax = 178, bmax = Math.min(214, cy - (H < 720 ? 92 : 128), H - 176 - cy);
+    var sc = SCENES[id], S4 = sc.S[4], bs = blocks(v), head = tone === 'window' && id !== 'C' ? HEAD : 0, key = [v[0], v[1], v[2], id, Math.round(H), head, tone === 'lake'].join(), m = memo[key], W, L, o, s, f, cap;
+    var cy = (tone === 'lake' ? SCENES.D.cy : sc.cy) * H / 844, amax = 178, bmax = Math.min(id === 'E' ? 190 : 214, cy - (H < 720 ? 92 : 128), H - 176 - cy);
     if (!m) {
       cap = 0.577;
       for (var turn = 0; turn < 2; turn++) {
@@ -104,6 +105,7 @@ var LIGHT = (function () {
         for (W = 5; W <= 17; W += 0.25) {
           L = lay(bs, W, cap, head);
           if (id === 'C') { f = Math.min(1, 292 / (L.w * S4), 340 / (L.h * S4)); s = f * 7 - Math.abs(Math.log(L.h / L.w)) * 0.3 - L.bad; }
+          else if (id === 'E') { f = Math.min(1, 332 / (L.w * S4), bmax * 2 / (L.h * S4)); s = f * 7 + oval(L, S4, 1e9, 1e9).shape - L.bad; }
           else { o = oval(L, S4, amax, bmax); f = o.f; s = f * 7 + o.shape - L.bad; }
           if (!m || s > m.s) m = { s: s, f: f, W: W };
         }
@@ -113,7 +115,7 @@ var LIGHT = (function () {
     }
     var fs = Math.max(15, sc.S[lv] * m.f);
     L = lay(bs, m.W, Math.max(0.577, 13 / fs), head);
-    o = id === 'C' ? null : oval(L, 1, 1e9, 1e9);
+    o = id === 'C' || id === 'E' ? null : oval(L, 1, 1e9, 1e9);
     return { rows: L.rows, h: L.h * fs, head: head * fs, fs: fs, cy: cy, at: o && o.at * fs, bt: o && o.bt * fs, W: m.W };
   }
 
@@ -260,12 +262,225 @@ var LIGHT = (function () {
       '<div aria-hidden="true">' + m + '</div></div>';
   }
 
-  /* 화면 하나를 그린다. o = {scene, tone, size, H, clock, date} */
+  /* ---------- E: 빛이 가운데로 오면 글씨들이 스스로 빛을 내고, 마침내 말씀 전체가 함께 빛난다 ---------- */
+  /*<shine>*/
+  var SHINE = (function () {
+    // 때(초): 빛이 가운데에 닿는 때, 마지막 글씨가 빛나는 때, 말씀 전체가 가장 환한 때, 은은하게 자리 잡는 때
+    var T = { touch: 2.12, last: 3.72, peak: 4.2, rest: 5.2 };
+    // 빛의 번짐 [글자 크기의 배수, 색, 진하기]. near: 글씨에 바짝 붙은 빛, wide: 넓게 번지는 빛, halo: 말씀 전체를 감싸는 빛
+    var TINT = {
+      dark: { ink: '#FFFFFF', near: [[0.26, '255,254,249', 1]], wide: [[1.55, '255,239,206', 0.8], [0.68, '255,248,229', 0.9]], halo: [[2.5, '255,232,192', 0.5], [1, '255,239,206', 0.66]], seed: '255,246,222', ray: ['#FFFFFF', '#FFFBF0', '#FFF1D2'] },
+      lake: { ink: '#FFFDF4', near: [[0.26, '255,246,222', 1]], wide: [[1.55, '255,221,147', 0.8], [0.68, '255,234,184', 0.9]], halo: [[2.5, '255,208,126', 0.5], [1, '255,224,160', 0.66]], seed: '255,231,174', ray: ['#FFFFFF', '#FFF6DC', '#FFE6AE'] }
+    };
+    // 미리 만드는 그림. 그래픽 장치를 붙잡지 않도록 따로 그려, 그동안에도 날아오는 빛이 끊기지 않는다
+    function mk(w, h) { var c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); c.g = c.getContext('2d', { willReadFrequently: true }); c.g.imageSmoothingQuality = 'medium'; return c; }
+    function ease(x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
+    function seeded(n) { return function () { n = (n * 16807) % 2147483647; return n / 2147483647; }; }
+    // 그림을 번지게 해서 겹쳐 담는다. 넓게 번지는 빛일수록 작게 줄인 그림에서 번지게 하므로 일이 아주 적다
+    // (예전 웹뷰는 작은 판과 큰 판을 다른 장치로 그려 오가는 데 1~2초가 걸리므로, 모두 큰 판이 되게 한다)
+    function spread(src, list, em) {
+      var big = function (w, h) { w = Math.ceil(w); return mk(w, Math.max(h, 17000 / w)); }, out = big(src.width, src.height);
+      list.forEach(function (l) {
+        var d = Math.max(1, l[0] * em / 6), a = big(src.width / d, src.height / d), b = big(a.width, a.height), far = a.width * 2, g = b.g;
+        a.g.drawImage(src, 0, 0, src.width / d, src.height / d);
+        g.shadowColor = 'rgba(' + l[1] + ',' + l[2] + ')'; g.shadowBlur = l[0] * em / d; g.shadowOffsetX = far; g.drawImage(a, -far, 0);
+        out.g.drawImage(b, 0, 0, b.width * d, b.height * d);
+      });
+      return out;
+    }
+    // 서로 다른 글자를 바둑판처럼 늘어놓은 그림
+    function sheet(chars, em, pad, ink, font) {
+      var cell = Math.ceil((1 + pad * 2) * em), n = Math.ceil(Math.sqrt(chars.length)), c = mk(n * cell, Math.ceil(chars.length / n) * cell), g = c.g;
+      g.font = '500 ' + em + 'px ' + font; g.textAlign = 'center'; g.fillStyle = ink;
+      chars.forEach(function (ch, i) { g.fillText(ch, (i % n + 0.5) * cell, (Math.floor(i / n) + 0.5) * cell + 0.38 * em); });
+      return { cv: c, cell: cell, n: n, em: em };
+    }
+    // 글자마다 제자리. 말씀 한가운데에서 잰 거리로, 글자 크기를 1로 본다
+    function letters(rows, font) {
+      var m = mk(1, 1).g, out = []; m.font = '500 100px ' + font;
+      var len = function (t) { return m.measureText(t).width / 100 - 0.015 * t.length; };
+      rows.forEach(function (r) {
+        for (var i = 0, w = len(r.t); i < r.t.length; i++) if (r.t[i] !== ' ') out.push({ c: r.t[i], x: len(r.t.slice(0, i)) - w / 2 + m.measureText(r.t[i]).width / 200, y: r.y + 0.056 });
+      });
+      return out;
+    }
+    // 빛나는 차례: 빛이 닿은 한가운데 글자부터, 그다음은 서로 떨어진 글자로 여기저기. 처음엔 드문드문, 갈수록 잇달아
+    function order(L, rnd) {
+      var left = L.slice().sort(function (a, b) { return Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y); }), out = [left.shift()], i, k, q, s, best, n = L.length;
+      while (left.length) {
+        best = null;
+        for (i = 0; i < 7; i++) {
+          k = Math.floor(rnd() * left.length); s = 1e9;
+          for (q = Math.max(0, out.length - 4); q < out.length; q++) s = Math.min(s, Math.hypot(out[q].x - left[k].x, (out[q].y - left[k].y) * 1.3));
+          if (!best || s > best.s) best = { k: k, s: s };
+        }
+        out.push(left.splice(best.k, 1)[0]);
+      }
+      out.forEach(function (l, j) { l.d = T.touch + (T.last - T.touch) * Math.pow((j + (j ? rnd() * 0.6 : 0)) / Math.max(1, n - 0.4), 0.64); });
+      return out;
+    }
+    // 글씨에서 바깥으로 뻗는 빛살. 조금씩 키운 그림을 겹칠수록 옅어져 끝이 부드럽게 사라진다
+    function beams(list, far, w, h, cx, cy, em, font, ray) {
+      var a = mk(w, h), b = mk(w, h), g = a.g, i, m, k, q, t, more = Math.min(3, Math.max(1, 5 / far)), grow = 1 + 0.0066 * more, fall = 0.956 - 0.01 * more;
+      g.font = '400 ' + em + 'px ' + font; g.textAlign = 'center'; g.fillStyle = '#FFFFFF';
+      list.forEach(function (l) { g.fillText(l.c, cx + l.x * em, cy + (l.y + 0.38) * em); });
+      for (i = 0, m = 1; i < 6; i++, m *= 2) {
+        k = Math.pow(grow, m); q = Math.pow(fall, m); g = b.g;
+        g.globalCompositeOperation = 'copy'; g.globalAlpha = 1 / (1 + q); g.drawImage(a, 0, 0);
+        g.globalCompositeOperation = 'lighter'; g.globalAlpha = q / (1 + q); g.drawImage(a, cx - cx * k, cy - cy * k, w * k, h * k);
+        t = a; a = b; b = t;
+      }
+      g = b.g; g.globalAlpha = 1; g.globalCompositeOperation = 'copy'; g.drawImage(a, 0, 0); g.globalCompositeOperation = 'lighter'; g.drawImage(a, 0, 0);
+      t = g.createRadialGradient(cx, cy, 0, cx, cy, w / 2); ray.forEach(function (c, n) { t.addColorStop(n / 2, c); });
+      g.globalCompositeOperation = 'source-in'; g.fillStyle = t; g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = 'destination-in';
+      [[w, 0, 0.1], [0, h, 0.12]].forEach(function (e) { t = g.createLinearGradient(0, 0, e[0], e[1]); [[0, 0], [e[2] / 2, 0.5], [e[2], 1], [1 - e[2], 1], [1 - e[2] / 2, 0.5], [1, 0]].forEach(function (s) { t.addColorStop(s[0], 'rgba(0,0,0,' + s[1] + ')'); }); g.fillStyle = t; g.fillRect(0, 0, w, h); });
+      return b;
+    }
+    // 글씨가 켜질 때 반짝이는 작은 별
+    function spark(r) {
+      var c = mk(r * 2, r * 2), g = c.g, t = g.createRadialGradient(r, r, 0, r, r, r * 0.72);
+      [[0, 1], [0.08, 0.62], [0.24, 0.24], [0.48, 0.06], [0.68, 0], [1, 0]].forEach(function (s) { t.addColorStop(s[0], 'rgba(255,250,236,' + s[1] + ')'); });
+      g.fillStyle = t; g.fillRect(0, 0, r * 2, r * 2);
+      [[r * 0.032, r], [r, r * 0.032]].forEach(function (s) {
+        g.save(); g.translate(r, r); g.scale(s[0], s[1]); t = g.createRadialGradient(0, 0, 0, 0, 0, 1); t.addColorStop(0, '#FFFFFF'); t.addColorStop(0.4, 'rgba(255,255,255,.6)'); t.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = t; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore();
+      });
+      return c;
+    }
+    // 글씨가 되기 직전의 빛 한 점
+    function dot(r, rgb) {
+      var c = mk(r * 2, r * 2), g = c.g, t = g.createRadialGradient(r, r, 0, r, r, r);
+      [[0, 1], [0.1, 0.9], [0.22, 0.56], [0.4, 0.24], [0.62, 0.075], [0.82, 0.015], [1, 0]].forEach(function (s) { t.addColorStop(s[0], 'rgba(' + (s[0] < 0.2 ? '255,255,255' : rgb) + ',' + s[1] + ')'); });
+      g.fillStyle = t; g.fillRect(0, 0, r * 2, r * 2);
+      return c;
+    }
+
+    /* cv: 글씨를 그릴 판, halo: 말씀 전체를 감싸는 빛을 그릴 판, water: 글씨를 따라 밝아질 물결(없으면 null)
+       o = {rows, fs, k, w, h, cx, cy, tint, font, seed, still, go}. k 는 화면 1px 에 들어가는 점의 수, go 는 첫 그림 때 부를 일 */
+    function start(cv, halo, water, o) {
+      var k = o.k, em = o.fs * k, c = TINT[o.tint], rnd = seeded(o.seed), g, L, chars, core, near, wide, star, seed, parts = [], jobs = [], t0 = 0, third = em / 3, lights = water ? [halo, water] : [halo];
+      cv.width = Math.round(o.w * k); cv.height = Math.round(o.h * k); g = cv.getContext('2d');
+      // 부드러운 빛은 1/3 크기의 작은 판에서 모은 뒤 한 번에 옮긴다. 그리는 양이 크게 줄어 느린 휴대폰에서도 매끄럽다
+      var W = Math.ceil(cv.width / 3), H = Math.ceil(cv.height / 3), X = o.cx * k / 3, Y = o.cy * k / 3, low = document.createElement('canvas'), q, R = 0.75;
+      halo.width = low.width = W; halo.height = low.height = H; q = low.getContext('2d');
+      halo.style.width = W * 3 / k + 'px'; halo.style.height = H * 3 / k + 'px';
+      L = order(letters(o.rows, o.font), rnd); var far = Math.max.apply(null, L.map(function (l) { return Math.hypot(l.x, l.y) + 0.5; }));
+      chars = L.map(function (l) { return l.c; }).filter(function (ch, i, a) { return a.indexOf(ch) === i; });
+      L.forEach(function (l) { l.i = chars.indexOf(l.c); });
+      L.reduce(function (kept, l) { if (kept.length < 12 && kept.every(function (q) { return Math.hypot(q.x - l.x, (q.y - l.y) * 1.2) > 1.9; })) { l.spark = 1 + rnd() * 0.7; l.side = rnd() < 0.5 ? -0.32 : 0.32; kept.push(l); } return kept; }, []);
+
+      function rays(list) { return beams(list, far, W * R, H * R, X * R, Y * R, third * R, o.font, c.ray); }
+      function stay(b) { var g = halo.getContext('2d'); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.36; g.drawImage(b, 0, 0, W, H); }      // 다 빛난 뒤에도 남는 은은한 빛살
+      jobs.push(function () { core = sheet(chars, em, 0.14, c.ink, o.font); },
+        function () { near = sheet(chars, third, 0.7, '#FFFFFF', o.font); near.cv = spread(near.cv, c.near, third); },
+        function () { wide = sheet(chars, third / 2, 2, '#FFFFFF', o.font); wide.cv = spread(wide.cv, c.wide, third / 2); },
+        function () {
+          var m = mk(W, H); m.g.font = '500 ' + third + 'px ' + o.font; m.g.textAlign = 'center'; m.g.fillStyle = '#FFFFFF';
+          L.forEach(function (l) { m.g.fillText(l.c, X + l.x * third, Y + (l.y + 0.38) * third); });
+          halo.getContext('2d').drawImage(spread(m, c.halo, third), 0, 0);
+          if (o.still) stay(rays(L));
+        });
+      if (!o.still) {
+        jobs.push(function () { star = spark(Math.round(em * 1.2)); seed = dot(Math.round(third * 1.3), c.seed); });
+        [0, 1, 2, 3, 4, 5, 6, 7].forEach(function (n) {
+          var list = L.filter(function (l, j) { return Math.floor(j * 8 / L.length) === n; });
+          if (list.length) jobs.push(function () { var b = rays(list); parts.push({ cv: b, d: list[list.length - 1].d }); stay(b); });
+        });
+      }
+      function put(g, s, l, size, x, y, flat) {
+        var d = s.cell * size / s.em, a = x - d / 2, b = y - d / 2;
+        g.drawImage(s.cv, l.i % s.n * s.cell, Math.floor(l.i / s.n) * s.cell, s.cell, s.cell, flat ? Math.round(a) : a, flat ? Math.round(b) : b, d, d);
+      }
+      // 빛을 겹쳐 더한다. 1 이 넘는 만큼은 한 번 더 그린다
+      function shed(s, l, a, size, x, y) { for (; a > 0.004; a -= 1) { q.globalAlpha = Math.min(1, a); put(q, s, l, size, x, y); } }
+      // 빛이 먼저 나고, 그 빛 속에서 글씨가 드러난다. 확 밝아졌다가 잦아든다
+      function burst(u) { return u < 0.05 ? ease(u / 0.05) : Math.exp(-(u - 0.05) * 3) * (1 - ease((u - 0.8) / 0.5)); }
+      function whole(t) { return t < T.peak ? ease((t - T.last + 0.15) / (T.peak - T.last + 0.15)) : 1 - ease((t - T.peak) / (T.rest - T.peak)); }
+      function frame(t) {
+        var s = 1 / (1 + 0.34 * Math.pow(1 - Math.min(1, Math.max(0, (t - T.touch) / (T.peak - T.touch))), 2)), e = third * s, all = whole(t), flat = s === 1, i, l, u, a, b, n = L.length, on = 0;
+        q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, W, H); q.globalCompositeOperation = 'lighter';
+        parts.forEach(function (p) {
+          a = ease((t - p.d) / 0.5) * (t < T.peak ? 0.45 + 0.35 * all : 0.8 * all); u = s * (1 + 0.13 * ease((t - T.peak) / (T.rest - T.peak)));
+          if (a > 0.004) { q.globalAlpha = a; q.drawImage(p.cv, X - X * u, Y - Y * u, W * u, H * u); }
+        });
+        for (i = 0; i < n; i++) {
+          l = L[i]; u = t - l.d;
+          if (seed && u > -0.17 && u < 0.34) { q.globalAlpha = ease((u + 0.17) / 0.15) * (1 - ease((u - 0.04) / 0.3)); b = e * (0.5 + 0.8 * ease((u + 0.17) / 0.4)); q.drawImage(seed, X + l.x * e - b, Y + l.y * e - b, b * 2, b * 2); }
+          if (u <= 0) continue;
+          a = ease(u / 0.3); on += a; b = burst(u) + all * 0.06;
+          shed(wide, l, a * (0.54 + all * 0.3) + b, e * (0.8 + 0.2 * ease(u / 0.22)), X + l.x * e, Y + l.y * e);
+          shed(near, l, a * 0.52 + b * 0.6, e, X + l.x * e, Y + l.y * e);
+        }
+        g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, cv.width, cv.height); g.drawImage(low, 0, 0, W * 3, H * 3); e *= 3;
+        for (i = 0; i < n; i++) { l = L[i]; u = t - l.d; if (u > 0.03) { g.globalAlpha = ease((u - 0.03) / 0.05); put(g, core, l, e, X * 3 + l.x * e, Y * 3 + l.y * e, flat); } }
+        if (star && t < T.rest) {
+          g.globalCompositeOperation = 'lighter';
+          for (i = 0; i < n; i++) if (L[i].spark) {
+            l = L[i]; u = (t - l.d + 0.14) / 1.05; if (u <= 0 || u >= 1) continue;
+            a = u < 0.3 ? ease(u / 0.3) : 1 - ease((u - 0.3) / 0.7); g.globalAlpha = a; a *= star.width / 2 * l.spark * s;
+            g.drawImage(star, X * 3 + (l.x + l.side) * e - a, Y * 3 + (l.y - 0.3) * e - a, a * 2, a * 2);
+          }
+        }
+        halo.style.opacity = ease((t - T.last) / (T.peak - T.last)).toFixed(3);      // 아직 켜지지 않은 글씨가 미리 비치지 않게, 다 켜진 뒤에 밝힌다
+        if (water) water.style.opacity = Math.pow(on / n, 1.6).toFixed(3);
+        halo.style.transform = flat ? 'none' : 'scale(' + s.toFixed(4) + ')';
+      }
+      function rest() { frame(T.rest); lights.forEach(function (f) { f.style.opacity = ''; f.classList.add('breath'); }); }
+      function ready() { while (jobs.length) jobs.shift()(); }
+      function step(now) {
+        if (!cv.isConnected) return;                 // 화면이 바뀌었다
+        if (!t0) { t0 = now; if (o.go) o.go(); }      // 날아오는 빛도 바로 이때 떠난다
+        var t = (now - t0) / 1000;
+        if (t >= T.touch - 0.2) ready(); else if (jobs.length) jobs.shift()();
+        if (t >= T.rest) { rest(); return; }
+        if (t >= T.touch - 0.2) frame(t);
+        requestAnimationFrame(step);
+      }
+      halo.style.transformOrigin = o.cx + 'px ' + o.cy + 'px';
+      if (o.still) { ready(); rest(); }
+      else { lights.forEach(function (f) { f.style.opacity = 0; }); requestAnimationFrame(step); }
+    }
+    return { start: start, T: T };
+  })();
+  /*</shine>*/
+  function sceneE(p, lake, H) {
+    var h = '', top = p.cy - p.h / 2 - p.fs * 3, tall = p.h + p.fs * 6, box = 'style="top:' + px(top) + ';height:' + px(tall) + '"';
+    if (lake) h += '<div class="night" role="img" aria-label="밤 갈릴리 호숫가에 고깃배 한 척이 떠 있는 풍경"></div><div class="water" aria-hidden="true"></div>';
+    h += pour(p.cy) + '<canvas class="halo" aria-hidden="true" ' + box + '></canvas><canvas class="shine" aria-hidden="true" ' + box + '></canvas>';
+    h += '<div class="verse" style="top:' + px(p.cy - p.h / 2) + '">' + p.rows.map(function (r, i) {
+      var word = r.k === 'w', first = i && p.rows[i - 1].k !== r.k;
+      return '<span class="ln ' + (word ? 'w' : 'cap') + '" style="font-size:' + px(r.s * p.fs) + ';line-height:' + px(r.lh * p.fs) + (first ? ';margin-top:' + px((r.k === 'r' ? 0.62 : 0.3) * p.fs) : '') + '">' + esc(r.t) + '</span>';
+    }).join('') + '</div>';
+    return h;
+  }
+  // 가운데에 닿은 빛이 글씨들 속으로 스며든다
+  function pour(cy) {
+    var ray = function (css, to) { return '<div style="position:absolute;' + css + ';background:linear-gradient(to ' + to + ',rgba(255,255,255,0),#FFFFFF 50%,rgba(255,255,255,0))"></div>'; };
+    return '<div aria-hidden="true" class="pour"><div class="pt" style="left:195px;top:' + px(cy) + ';animation:comeX 1.7s .35s cubic-bezier(.2,.5,.3,1) backwards"><div class="pt" style="--fy:' + px(-(cy + 78)) + ';animation:comeY 1.7s .35s cubic-bezier(.5,.1,.45,1) backwards"><div class="pt" style="animation:pour 3.6s .35s ease-in-out backwards">' +
+      '<div class="orb"></div><div class="pt core">' + ray('left:-1.5px;top:-58px;width:3px;height:116px', 'bottom') + ray('left:-58px;top:-1.5px;width:116px;height:3px', 'right') + '<div style="position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#FFFFFF"></div></div></div></div></div></div>';
+  }
+  // k 는 화면을 바꾸기 전에 재어 둔다. 바꾼 뒤에 크기를 물으면, 오래 꺼져 있던 화면에서는 움직임이 이미 끝난 것으로 쳐서 빛이 오는 모습이 보이지 않는다
+  function glow(el, v, p, k, lake, still) {
+    var cv = el.querySelector('.shine'), halo = el.querySelector('.halo'), top, tall, go = function () { el.classList.add('go'); };
+    k = Math.min(3.2, k || 2);
+    // 점 하나에 점 하나가 꼭 맞도록 판의 자리를 맞춘다
+    top = Math.round(parseFloat(cv.style.top) * k) / k; tall = Math.round(parseFloat(cv.style.height) * k) / k;
+    [cv, halo].forEach(function (c) { c.style.top = top + 'px'; c.style.height = tall + 'px'; });
+    try {
+      SHINE.start(cv, halo, el.querySelector('.water'), { rows: p.rows.filter(function (r) { return r.k === 'w'; }), fs: p.fs, k: k, w: 390, h: tall, cx: 195, cy: p.cy - top, tint: lake ? 'lake' : 'dark', font: FONT, seed: v[0] * 7919 + v[1] * 131 + v[2] * 17 + 5, still: still, go: go });
+      el.classList.add('lit');
+    } catch (e) { cv.remove(); halo.remove(); requestAnimationFrame(go); }      // 그리지 못하는 휴대폰에서는 글씨 그대로 보인다
+  }
+
+  /* 화면 하나를 그린다. o = {scene, tone, back, size, H, clock, date} */
   function draw(el, v, o) {
-    var tone = o.scene === 'C' ? 'window' : o.tone;
-    el.className = 'scene s' + o.scene + ' ' + tone + (o.still ? ' still' : '') + (o.H < 720 ? ' short' : '');
-    el.innerHTML = (o.scene === 'C' ? sceneC(v, o.size, o.H) : o.scene === 'B' ? sceneB(v, o.size, o.H, tone) : sceneAD(o.scene, v, o.size, o.H, tone)) +
+    var tone = o.scene === 'C' ? 'window' : o.scene === 'E' ? 'white' : o.tone, lake = o.scene === 'E' && o.back === 'lake', p = o.scene === 'E' ? plan(v, 'E', o.size, o.H, lake ? 'lake' : 'dark') : null,
+      k = p && el.getBoundingClientRect().width / 390 * (window.devicePixelRatio || 1);
+    el.className = 'scene s' + o.scene + (lake ? ' sD' : '') + ' ' + tone + (o.still ? ' still' : '') + (o.H < 720 ? ' short' : '');
+    el.innerHTML = (p ? sceneE(p, lake, o.H) : o.scene === 'C' ? sceneC(v, o.size, o.H) : o.scene === 'B' ? sceneB(v, o.size, o.H, tone) : sceneAD(o.scene, v, o.size, o.H, tone)) +
       '<div class="clock"><b>' + esc(o.clock) + '</b><span>' + esc(o.date) + '</span></div>';
+    if (p) glow(el, v, p, k, lake, o.still);
   }
   return { draw: draw, plan: plan, SCENES: SCENES, BOOK: BOOK, FONT: FONT };
 })();
